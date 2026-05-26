@@ -24,7 +24,7 @@ class Project(models.Model):
 
 class Place(models.Model):
     external_id = models.IntegerField(unique=True)
-    title = models.CharField(max_length=255, null=True, blank=True) # Корисно зберегти назву для оптимізації
+    title = models.CharField(max_length=255, null=True, blank=True)
     projects = models.ManyToManyField(Project, through="ProjectPlace", related_name="places")
 
     def __str__(self):
