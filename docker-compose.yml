@@ -1,0 +1,22 @@
+version: '3.8'
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      # Монтуємо папку для збереження бази даних
+      - db_data:/app/db_storage
+    environment:
+      - DEBUG=True
+      - SECRET_KEY=dev_secret_key_12345
+      - DATABASE_URL=sqlite:////app/db_storage/db.sqlite3
+    # Переносимо запуск сюди
+    command: sh -c "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"
+    restart: always
+
+volumes:
+  db_data:
