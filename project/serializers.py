@@ -81,3 +81,33 @@ class ProjectSerializer(serializers.ModelSerializer):
         except requests.RequestException:
             raise serializers.ValidationError("Third-party API is temporarily unavailable.")
 
+
+class AddPlaceToProjectSerializer(serializers.Serializer):
+    """
+    Serializer to add ONE location to an existing project
+    """
+    external_id = serializers.IntegerField()
+    notes = serializers.CharField(required=False, allow_blank=True)
+
+    def validate_external_id(self, value):
+        # Перевірка через API
+        try:
+            response = requests.get(f"{ARTIC_API_URL}{value}", timeout=5)
+            if response.status_code != 200:
+                raise serializers.ValidationError(f"External ID {value} not found in Art Institute API.")
+        except requests.RequestException:
+            raise serializers.ValidationError("Third-party API error.")
+        return value
+
+    def save(self, project):
+        external_id = self.validated_data['external_id']
+        notes = self.validated_data.get('notes', '')
+
+        if project.projectplace_set.count() >= 10:
+            raise serializers.ValidationError("A project cannot contain more than 10 places.")
+
+        if project.projectplace_set.filter(place__external_id=external_id).exists():
+            raise serializers.ValidationError("This place is already added to the project.")
+
+        place, _ = Place.objects.get_or_create(external_id=external_id)
+        return ProjectPlace.objects.create(project=project, place=place, notes=notes)
